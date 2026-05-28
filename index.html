@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Viral OS — AI Content Operating System</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a0f; --bg2: #111118; --bg3: #1a1a24;
+    --accent: #7c5cfc; --accent2: #ff4ecd; --accent3: #00e5cc;
+    --text: #f0eeff; --muted: #7a7a9a;
+    --border: rgba(124,92,252,0.2); --card: rgba(255,255,255,0.04);
+  }
+  body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; overflow-x:hidden; }
+  .grid-bg { position:fixed; top:0; left:0; width:100%; height:100%;
+    background-image: linear-gradient(rgba(124,92,252,0.05) 1px,transparent 1px),linear-gradient(90deg,rgba(124,92,252,0.05) 1px,transparent 1px);
+    background-size:40px 40px; pointer-events:none; z-index:0; }
+  .glow1 { position:fixed; top:-200px; left:-200px; width:600px; height:600px;
+    background:radial-gradient(circle,rgba(124,92,252,0.15) 0%,transparent 70%); pointer-events:none; z-index:0; }
+  .glow2 { position:fixed; bottom:-200px; right:-100px; width:500px; height:500px;
+    background:radial-gradient(circle,rgba(255,78,205,0.1) 0%,transparent 70%); pointer-events:none; z-index:0; }
+  .app { position:relative; z-index:1; max-width:900px; margin:0 auto; padding:24px 20px 60px; }
+  .header { text-align:center; padding:32px 0 28px; }
+  .logo { font-family:'Syne',sans-serif; font-size:13px; font-weight:700; letter-spacing:4px; color:var(--accent); text-transform:uppercase; margin-bottom:12px; }
+  .title { font-family:'Syne',sans-serif; font-size:clamp(28px,5vw,46px); font-weight:800;
+    background:linear-gradient(135deg,#fff 0%,#c4b5fd 50%,#ff4ecd 100%);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; line-height:1.1; margin-bottom:10px; }
+  .subtitle { color:var(--muted); font-size:14px; font-weight:300; letter-spacing:0.5px; }
+  .powered { display:inline-flex; align-items:center; gap:6px; margin-top:8px; font-size:11px; color:var(--muted);
+    background:rgba(66,133,244,0.1); border:1px solid rgba(66,133,244,0.3); padding:4px 12px; border-radius:20px; }
+  .powered span { color:#4285f4; font-weight:600; }
+  .tabs { display:flex; gap:6px; background:var(--bg2); border:1px solid var(--border);
+    border-radius:14px; padding:5px; margin-bottom:24px; }
+  .tab { flex:1; padding:9px 8px; border:none; background:transparent; color:var(--muted);
+    font-family:'DM Sans',sans-serif; font-size:12px; font-weight:500; cursor:pointer;
+    border-radius:10px; transition:all .2s; letter-spacing:0.3px; }
+  .tab.active { background:var(--accent); color:#fff; }
+  .tab:hover:not(.active) { color:var(--text); background:var(--card); }
+  .panel { display:none; } .panel.active { display:block; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:20px; margin-bottom:16px; }
+  .card-title { font-family:'Syne',sans-serif; font-size:13px; font-weight:700; letter-spacing:2px;
+    text-transform:uppercase; color:var(--accent); margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+  .card-title .dot { width:6px; height:6px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--accent); }
+  label { display:block; font-size:12px; color:var(--muted); margin-bottom:6px; letter-spacing:0.5px; }
+  input, textarea, select { width:100%; background:rgba(255,255,255,0.05); border:1px solid var(--border);
+    border-radius:10px; padding:11px 14px; color:var(--text); font-family:'DM Sans',sans-serif;
+    font-size:14px; outline:none; transition:border-color .2s; margin-bottom:14px; }
+  input:focus, textarea:focus, select:focus { border-color:var(--accent); }
+  input[type="password"] { letter-spacing:2px; }
+  textarea { resize:vertical; min-height:80px; }
+  select option { background:#1a1a24; }
+  .input-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media(max-width:500px){ .input-row { grid-template-columns:1fr; } }
+  .key-status { display:flex; align-items:center; gap:6px; font-size:12px; margin-top:-10px; margin-bottom:14px; }
+  .key-dot { width:8px; height:8px; border-radius:50%; }
+  .key-dot.ok { background:#00e5cc; box-shadow:0 0 6px #00e5cc; }
+  .key-dot.off { background:#555; }
+  .btn { width:100%; padding:13px; border:none; border-radius:12px;
+    background:linear-gradient(135deg,var(--accent) 0%,#a78bfa 100%);
+    color:#fff; font-family:'Syne',sans-serif; font-size:14px; font-weight:700;
+    letter-spacing:1px; cursor:pointer; transition:all .2s; }
+  .btn:hover { transform:translateY(-1px); box-shadow:0 8px 30px rgba(124,92,252,0.4); }
+  .btn:active { transform:translateY(0); }
+  .btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; box-shadow:none; }
+  .btn-secondary { background:transparent; border:1px solid var(--border); color:var(--muted); font-size:12px; padding:8px; }
+  .btn-secondary:hover { border-color:var(--accent); color:var(--text); }
+  .gemini-btn { background:linear-gradient(135deg,#4285f4,#34a853); }
+  .gemini-btn:hover { box-shadow:0 8px 30px rgba(66,133,244,0.4); }
+  .agent-pipeline { display:flex; flex-direction:column; gap:0; margin-bottom:20px; }
+  .agent-step { display:flex; align-items:flex-start; gap:12px; }
+  .agent-line { display:flex; flex-direction:column; align-items:center; }
+  .agent-num { width:32px; height:32px; border-radius:50%; border:2px solid var(--border);
+    display:flex; align-items:center; justify-content:center; font-family:'Syne',sans-serif;
+    font-size:12px; font-weight:700; color:var(--muted); flex-shrink:0; transition:all .3s; }
+  .agent-num.active { border-color:var(--accent); color:var(--accent); box-shadow:0 0 12px rgba(124,92,252,0.4); }
+  .agent-num.done { border-color:#00e5cc; color:#00e5cc; background:rgba(0,229,204,0.1); }
+  .agent-connector { width:2px; height:20px; background:var(--border); margin:3px 0; }
+  .agent-connector.active { background:linear-gradient(to bottom,var(--accent),transparent); }
+  .agent-info { flex:1; padding-bottom:20px; }
+  .agent-name { font-family:'Syne',sans-serif; font-size:13px; font-weight:700; margin-bottom:2px; }
+  .agent-desc { font-size:12px; color:var(--muted); }
+  .agent-badge { display:inline-block; font-size:10px; padding:2px 8px; border-radius:20px;
+    background:rgba(124,92,252,0.15); border:1px solid rgba(124,92,252,0.3); color:#c4b5fd; margin-top:4px; }
+  .output-block { background:rgba(0,0,0,0.3); border:1px solid var(--border); border-radius:12px; margin-bottom:12px; overflow:hidden; }
+  .output-header { padding:10px 16px; background:rgba(124,92,252,0.1); border-bottom:1px solid var(--border);
+    display:flex; justify-content:space-between; align-items:center; }
+  .output-label { font-family:'Syne',sans-serif; font-size:11px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--accent); }
+  .output-body { padding:16px; font-size:13px; line-height:1.7; color:#d0d0f0; white-space:pre-wrap; }
+  .progress-bar { height:3px; background:var(--border); border-radius:2px; margin:8px 0 14px; }
+  .progress-fill { height:100%; border-radius:2px; width:0%;
+    background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .4s ease; }
+  .status-row { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); margin-bottom:14px; }
+  .spinner { width:12px; height:12px; border:2px solid var(--border); border-top-color:var(--accent);
+    border-radius:50%; animation:spin .7s linear infinite; display:none; }
+  .spinner.active { display:inline-block; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  .niche-chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+  .chip { padding:5px 12px; border-radius:20px; border:1px solid var(--border);
+    background:var(--card); font-size:11px; color:var(--muted); cursor:pointer; transition:all .2s; }
+  .chip:hover,.chip.selected { border-color:var(--accent); color:var(--accent); background:rgba(124,92,252,0.1); }
+  .score-display { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px; }
+  .score-card { background:rgba(0,0,0,0.3); border:1px solid var(--border); border-radius:10px; padding:12px; text-align:center; }
+  .score-num { font-family:'Syne',sans-serif; font-size:24px; font-weight:800; }
+  .score-lbl { font-size:10px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; margin-top:2px; }
+  .history-item { padding:10px 14px; border:1px solid var(--border); border-radius:10px; margin-bottom:8px; cursor:pointer; transition:all .2s; }
+  .history-item:hover { border-color:var(--accent); background:var(--card); }
+  .history-niche { font-size:12px; font-weight:500; }
+  .history-time { font-size:11px; color:var(--muted); }
+  .copy-btn { font-size:11px; padding:4px 10px; border:1px solid var(--border); border-radius:6px;
+    background:transparent; color:var(--muted); cursor:pointer; transition:all .2s; font-family:'DM Sans',sans-serif; }
+  .copy-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .warning-box { background:rgba(255,78,205,0.05); border:1px solid rgba(255,78,205,0.2);
+    border-radius:10px; padding:12px 14px; font-size:12px; color:#ff9de8; margin-bottom:14px; }
+  .info-box { background:rgba(66,133,244,0.05); border:1px solid rgba(66,133,244,0.25);
+    border-radius:10px; padding:12px 14px; font-size:12px; color:#93bbfd; margin-bottom:14px; line-height:1.6; }
+  .info-box a { color:#4285f4; }
+  .success-box { background:rgba(0,229,204,0.05); border:1px solid rgba(0,229,204,0.2);
+    border-radius:10px; padding:12px 14px; font-size:12px; color:#00e5cc; margin-bottom:14px; display:none; }
+  ::-webkit-scrollbar { width:4px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="glow1"></div>
+<div class="glow2"></div>
+<div class="app">
+
+  <div class="header">
+    <div class="logo">⚡ Viral OS</div>
+    <div class="title">AI Content Operating System</div>
+    <div class="subtitle">4 connected agents · trend → script → visual strategy</div>
+    <div class="powered">Powered by <span>Google Gemini</span> — 100% Free ✨</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('generate')">🚀 Generate</button>
+    <button class="tab" onclick="switchTab('keys')">🔑 API Key</button>
+    <button class="tab" onclick="switchTab('output')">📄 Output</button>
+    <button class="tab" onclick="switchTab('history')">📚 History</button>
+  </div>
+
+  <!-- GENERATE TAB -->
+  <div class="panel active" id="tab-generate">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Content Input</div>
+      <label>NICHE / TOPIC / CREATOR / PRODUCT</label>
+      <textarea id="main-input" placeholder='e.g. "fitness transformation for women over 30" or "MrBeast challenge style" or "AI productivity tools"...'></textarea>
+      <div class="niche-chips">
+        <div class="chip" onclick="setNiche(this,'Fitness & Health')">💪 Fitness</div>
+        <div class="chip" onclick="setNiche(this,'Finance & Crypto')">💰 Finance</div>
+        <div class="chip" onclick="setNiche(this,'Tech & AI')">🤖 Tech/AI</div>
+        <div class="chip" onclick="setNiche(this,'Relationship & Dating')">❤️ Dating</div>
+        <div class="chip" onclick="setNiche(this,'Motivation & Mindset')">🔥 Mindset</div>
+        <div class="chip" onclick="setNiche(this,'Beauty & Fashion')">✨ Beauty</div>
+        <div class="chip" onclick="setNiche(this,'Food & Recipes')">🍜 Food</div>
+        <div class="chip" onclick="setNiche(this,'Business & Marketing')">📈 Business</div>
+      </div>
+      <div class="input-row">
+        <div>
+          <label>TARGET PLATFORM</label>
+          <select id="platform">
+            <option value="all">All Platforms</option>
+            <option value="Instagram Reels">Instagram Reels</option>
+            <option value="TikTok">TikTok</option>
+            <option value="YouTube Shorts">YouTube Shorts</option>
+          </select>
+        </div>
+        <div>
+          <label>CONTENT STYLE</label>
+          <select id="style">
+            <option value="Viral Gen Z">Viral Gen Z</option>
+            <option value="Educational">Educational</option>
+            <option value="Storytelling">Storytelling</option>
+            <option value="Controversy">Controversy/Hot Take</option>
+            <option value="Listicle">Listicle</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Agent Pipeline</div>
+      <div class="agent-pipeline">
+        <div class="agent-step">
+          <div class="agent-line">
+            <div class="agent-num" id="a1-num">1</div>
+            <div class="agent-connector" id="a1-conn"></div>
+          </div>
+          <div class="agent-info">
+            <div class="agent-name">Trend Research Agent</div>
+            <div class="agent-desc">Viral trends · hooks · emotional triggers · hashtags</div>
+            <div class="agent-badge" id="a1-badge">standby</div>
+          </div>
+        </div>
+        <div class="agent-step">
+          <div class="agent-line">
+            <div class="agent-num" id="a2-num">2</div>
+            <div class="agent-connector" id="a2-conn"></div>
+          </div>
+          <div class="agent-info">
+            <div class="agent-name">Viral Prediction Agent</div>
+            <div class="agent-desc">Score 1-100 · retention · platform · posting time</div>
+            <div class="agent-badge" id="a2-badge">standby</div>
+          </div>
+        </div>
+        <div class="agent-step">
+          <div class="agent-line">
+            <div class="agent-num" id="a3-num">3</div>
+            <div class="agent-connector" id="a3-conn"></div>
+          </div>
+          <div class="agent-info">
+            <div class="agent-name">Script Writer Agent</div>
+            <div class="agent-desc">Hook · script · caption · hashtags · CTA</div>
+            <div class="agent-badge" id="a3-badge">standby</div>
+          </div>
+        </div>
+        <div class="agent-step">
+          <div class="agent-line">
+            <div class="agent-num" id="a4-num">4</div>
+          </div>
+          <div class="agent-info">
+            <div class="agent-name">Visual Strategy Agent</div>
+            <div class="agent-desc">B-roll · music · transitions · editing blueprint</div>
+            <div class="agent-badge" id="a4-badge">standby</div>
+          </div>
+        </div>
+      </div>
+      <div class="status-row">
+        <div class="spinner" id="spinner"></div>
+        <span id="status-text" style="color:var(--muted)">Ready to generate viral content</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+      <button class="btn gemini-btn" id="run-btn" onclick="runSystem()">⚡ ACTIVATE ALL 4 AGENTS</button>
+    </div>
+  </div>
+
+  <!-- API KEY TAB -->
+  <div class="panel" id="tab-keys">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Google Gemini API Key</div>
+      <div class="info-box">
+        ✅ <strong>100% Free — No credit card needed!</strong><br><br>
+        1. Go to <a href="https://aistudio.google.com" target="_blank">aistudio.google.com</a><br>
+        2. Sign in with your Google account<br>
+        3. Click <strong>"Get API Key"</strong> → <strong>"Create API Key"</strong><br>
+        4. Copy the key (starts with <strong>AIza...</strong>) and paste below<br><br>
+        Free tier: 15 requests/min · 1 million tokens/day 🎉
+      </div>
+      <div class="success-box" id="keys-saved">✅ Gemini API key saved!</div>
+      <label>GEMINI API KEY</label>
+      <input type="password" id="key-gemini" placeholder="AIzaSy..." />
+      <div class="key-status">
+        <div class="key-dot" id="dot-gemini"></div>
+        <span id="lbl-gemini">Not configured</span>
+      </div>
+      <button class="btn gemini-btn" onclick="saveKeys()">💾 SAVE API KEY</button>
+      <br><br>
+      <button class="btn btn-secondary" onclick="clearKeys()">🗑️ Clear Key</button>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Model Info</div>
+      <div style="font-size:13px; color:var(--muted); line-height:1.8;">
+        Using: <span style="color:var(--text)">gemini-2.0-flash</span><br>
+        Speed: <span style="color:#00e5cc">Very Fast ⚡</span><br>
+        Quality: <span style="color:#00e5cc">Excellent 🔥</span><br>
+        Cost: <span style="color:#00e5cc">FREE 🎉</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- OUTPUT TAB -->
+  <div class="panel" id="tab-output">
+    <div id="output-placeholder" style="text-align:center;padding:40px;color:var(--muted);font-size:14px;">
+      Run the system first to see output here
+    </div>
+    <div id="output-container" style="display:none">
+      <div class="score-display" id="score-display"></div>
+      <div id="output-blocks"></div>
+      <button class="btn" style="margin-top:8px" onclick="copyAll()">📋 COPY FULL OUTPUT</button>
+    </div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div class="panel" id="tab-history">
+    <div id="history-list"></div>
+    <div id="history-empty" style="text-align:center;padding:40px;color:var(--muted);font-size:14px;">
+      No history yet. Run your first generation!
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let allOutput = {};
+  let isRunning = false;
+
+  function switchTab(t) {
+    document.querySelectorAll('.tab').forEach((el,i) => {
+      el.classList.toggle('active', ['generate','keys','output','history'][i] === t);
+    });
+    document.querySelectorAll('.panel').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-'+t).classList.add('active');
+    if (t === 'history') renderHistory();
+  }
+
+  function setNiche(el, val) {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('main-input').value = val;
+  }
+
+  function loadKeys() {
+    const v = localStorage.getItem('viral_gemini_key') || '';
+    if (v) {
+      document.getElementById('key-gemini').value = v;
+      document.getElementById('dot-gemini').className = 'key-dot ok';
+      document.getElementById('lbl-gemini').textContent = 'Configured ✓';
+    }
+  }
+
+  function saveKeys() {
+    const v = document.getElementById('key-gemini').value.trim();
+    if (v) {
+      localStorage.setItem('viral_gemini_key', v);
+      document.getElementById('dot-gemini').className = 'key-dot ok';
+      document.getElementById('lbl-gemini').textContent = 'Configured ✓';
+      const s = document.getElementById('keys-saved');
+      s.style.display = 'block';
+      setTimeout(() => s.style.display = 'none', 3000);
+    } else {
+      alert('Please enter your Gemini API key first!');
+    }
+  }
+
+  function clearKeys() {
+    localStorage.removeItem('viral_gemini_key');
+    document.getElementById('key-gemini').value = '';
+    document.getElementById('dot-gemini').className = 'key-dot off';
+    document.getElementById('lbl-gemini').textContent = 'Not configured';
+  }
+
+  function agentState(n, state) {
+    const num = document.getElementById('a'+n+'-num');
+    const badge = document.getElementById('a'+n+'-badge');
+    const conn = document.getElementById('a'+n+'-conn');
+    if (state === 'active') {
+      num.classList.add('active'); num.classList.remove('done');
+      badge.textContent = 'running...'; badge.style.color = '#c4b5fd';
+      if (conn) conn.classList.add('active');
+    } else if (state === 'done') {
+      num.classList.remove('active'); num.classList.add('done');
+      badge.textContent = 'complete ✓'; badge.style.color = '#00e5cc';
+    } else {
+      num.className = 'agent-num';
+      badge.textContent = 'standby'; badge.style.color = '';
+      if (conn) conn.classList.remove('active');
+    }
+  }
+
+  function setProgress(pct, msg) {
+    document.getElementById('progress').style.width = pct + '%';
+    document.getElementById('status-text').textContent = msg;
+  }
+
+  async function callGemini(apiKey, systemPrompt, userPrompt) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{ text: systemPrompt + '\n\n' + userPrompt }]
+        }],
+        generationConfig: {
+          temperature: 0.9,
+          maxOutputTokens: 1500,
+        }
+      })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      const msg = err.error?.message || 'API error ' + res.status;
+      throw new Error(msg);
+    }
+    const data = await res.json();
+    return data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response generated.';
+  }
+
+  function renderOutput(key, label, content) {
+    allOutput[key] = content;
+    const container = document.getElementById('output-blocks');
+    let block = document.getElementById('out-'+key);
+    if (!block) {
+      block = document.createElement('div');
+      block.className = 'output-block';
+      block.id = 'out-'+key;
+      block.innerHTML = `<div class="output-header"><span class="output-label">${label}</span><button class="copy-btn" onclick="copyBlock('${key}')">Copy</button></div><div class="output-body" id="body-${key}"></div>`;
+      container.appendChild(block);
+    }
+    document.getElementById('body-'+key).textContent = content;
+  }
+
+  function copyBlock(key) {
+    navigator.clipboard.writeText(allOutput[key] || '').then(() => {}).catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = allOutput[key] || '';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+    });
+  }
+
+  function copyAll() {
+    const full = Object.entries(allOutput).map(([k,v]) => `=== ${k.toUpperCase()} ===\n${v}`).join('\n\n');
+    navigator.clipboard.writeText(full).catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = full; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+    });
+  }
+
+  function renderScores(prediction) {
+    const m1 = prediction.match(/viral score[:\s]*(\d+)/i);
+    const m2 = prediction.match(/retention[:\s]*(\d+)/i);
+    const m3 = prediction.match(/emotional impact[:\s]*(\d+)/i) || prediction.match(/impact[:\s]*(\d+)/i);
+    const scores = [
+      { label: 'Viral Score', val: m1 ? m1[1]+'/100' : '?', color: '#c4b5fd' },
+      { label: 'Retention', val: m2 ? m2[1]+'%' : '?', color: '#00e5cc' },
+      { label: 'Impact', val: m3 ? m3[1]+'/10' : '?', color: '#ff9de8' }
+    ];
+    document.getElementById('score-display').innerHTML = scores.map(s =>
+      `<div class="score-card"><div class="score-num" style="color:${s.color}">${s.val}</div><div class="score-lbl">${s.label}</div></div>`
+    ).join('');
+  }
+
+  async function runSystem() {
+    if (isRunning) return;
+    const apiKey = localStorage.getItem('viral_gemini_key');
+    if (!apiKey) {
+      alert('⚠️ Please add your Gemini API key in the "API Key" tab first!\n\nGet it free at: aistudio.google.com');
+      switchTab('keys');
+      return;
+    }
+    const input = document.getElementById('main-input').value.trim();
+    if (!input) { alert('Please enter a niche, topic, or idea first!'); return; }
+
+    const platform = document.getElementById('platform').value;
+    const style = document.getElementById('style').value;
+
+    isRunning = true;
+    allOutput = {};
+    document.getElementById('run-btn').disabled = true;
+    document.getElementById('spinner').classList.add('active');
+    document.getElementById('output-placeholder').style.display = 'none';
+    document.getElementById('output-container').style.display = 'block';
+    document.getElementById('output-blocks').innerHTML = '';
+    document.getElementById('score-display').innerHTML = '';
+    document.getElementById('status-text').style.color = '';
+    [1,2,3,4].forEach(n => agentState(n, 'standby'));
+    switchTab('output');
+
+    try {
+      // AGENT 1
+      agentState(1, 'active');
+      setProgress(5, 'Agent 1: Researching viral trends...');
+      const a1 = await callGemini(apiKey,
+        `You are a viral trend research expert for short-form video content. Be specific, creative, and data-driven. Format with clear sections. No generic advice.`,
+        `Research viral trends for: "${input}"
+Platform: ${platform} | Style: ${style}
+
+Provide exactly:
+1. TOP 5 VIRAL TRENDS right now in this niche
+2. BEST VIRAL HOOKS (5 hooks, each under 10 words, must be jaw-dropping)
+3. EMOTIONAL TRIGGERS that make this content go viral
+4. CONTENT GAPS competitors are missing
+5. TOP 10 HASHTAGS (with estimated reach numbers)
+6. AUDIENCE PSYCHOLOGY insights (what makes them stop scrolling)
+7. VIRAL EDITING STYLES trending now in this niche
+
+Be hyper-specific. Think like a top creator with 10M followers.`
+      );
+      renderOutput('trend_research', '📡 Trend Research', a1);
+      agentState(1, 'done');
+      setProgress(30, 'Agent 1 complete → Agent 2 analyzing...');
+
+      // AGENT 2
+      agentState(2, 'active');
+      setProgress(35, 'Agent 2: Predicting virality scores...');
+      const a2 = await callGemini(apiKey,
+        `You are an AI viral prediction engine. Always give numeric scores. Be ruthlessly specific.`,
+        `Analyze this trend research and predict virality:
+${a1}
+
+Niche: "${input}" | Platform: ${platform}
+
+Output exactly:
+1. VIRAL SCORE: [number]/100 — explain why
+2. RETENTION potential: [number]% — with reasoning
+3. EMOTIONAL IMPACT score: [number]/10
+4. REPLAYABILITY score: [number]/10
+5. BEST CONTENT IDEA: (the single best idea from research above)
+6. BEST PLATFORM: (which one and exactly why)
+7. BEST POSTING TIME: (day + exact hour)
+8. IDEAL VIDEO DURATION: (exact seconds)
+9. TOP 3 IMPROVEMENTS: (specific changes to make it more viral)
+10. WHY IT WILL GO VIRAL: (the deep psychological reason)`
+      );
+      renderOutput('viral_prediction', '🎯 Viral Prediction', a2);
+      renderScores(a2);
+      agentState(2, 'done');
+      setProgress(55, 'Agent 2 complete → Agent 3 writing script...');
+
+      // AGENT 3
+      agentState(3, 'active');
+      setProgress(60, 'Agent 3: Writing viral script...');
+      const a3 = await callGemini(apiKey,
+        `You are a Gen Z viral script writer. Write addictive, fast-paced, emotionally engaging scripts. Every line must earn its place. No fluff.`,
+        `Use this research and prediction to write the perfect script:
+RESEARCH SUMMARY: ${a1.substring(0,600)}
+PREDICTION SUMMARY: ${a2.substring(0,400)}
+
+Write a COMPLETE viral script for: "${input}" on ${platform}
+
+FORMAT YOUR OUTPUT EXACTLY LIKE THIS:
+
+🪝 HOOK (first 2 seconds):
+[The most shocking/curious opening line possible]
+
+📱 FULL SCRIPT:
+[Complete word-for-word script. Short punchy lines. Pattern interrupts every 3-4 seconds. Gen Z energy. Conversational tone.]
+
+😱 EMOTIONAL TRIGGER MOMENT:
+[The exact line that makes them screenshot or share]
+
+📣 CTA:
+[Strong call to action]
+
+📝 CAPTION (under 150 chars):
+[Caption text]
+
+#️⃣ HASHTAGS:
+[15 relevant hashtags]
+
+🎬 THUMBNAIL TEXT:
+[2-5 bold words for thumbnail]
+
+🔄 HOOK VARIATIONS (3 alternatives):
+1. [hook]
+2. [hook]
+3. [hook]`
+      );
+      renderOutput('script', '✍️ Viral Script', a3);
+      agentState(3, 'done');
+      setProgress(75, 'Agent 3 complete → Agent 4 building visuals...');
+
+      // AGENT 4
+      agentState(4, 'active');
+      setProgress(80, 'Agent 4: Building visual & editing blueprint...');
+      const a4 = await callGemini(apiKey,
+        `You are a cinematic short-form video editor and visual director. Create highly specific, actionable editing blueprints. Reference real editing techniques used by viral creators.`,
+        `Create a complete visual strategy for this script:
+${a3.substring(0,700)}
+
+Niche: "${input}" | Platform: ${platform}
+
+OUTPUT EXACTLY:
+
+🎬 SCENE-BY-SCENE VISUAL PLAN:
+[For each line of the script: timestamp + exact visual description]
+
+🎵 MUSIC STYLE:
+[Genre, BPM, mood, 2-3 reference track names]
+
+🔊 SOUND EFFECTS:
+[Specific SFX + exact timing when to use them]
+
+✂️ TRANSITIONS:
+[Specific transition style for each cut]
+
+📽️ B-ROLL IDEAS:
+[5 very specific B-roll shots with camera angles]
+
+🎭 MEME / POP CULTURE INSERTS:
+[Which specific memes or references to add and when]
+
+📱 SUBTITLE STYLE:
+[Font style, color, animation, size, placement on screen]
+
+📷 CAMERA MOVEMENTS:
+[Exact moves: push in, whip pan, zoom burst, etc. with timing]
+
+⏱️ PACING GUIDE:
+[Exact cut timing in seconds for maximum retention]
+
+🏆 THE ONE VIRAL EDITING TRICK:
+[The single editing technique that will make this blow up]`
+      );
+      renderOutput('visual_strategy', '🎬 Visual Strategy', a4);
+      agentState(4, 'done');
+      setProgress(100, '🚀 All 4 agents done! Your viral content is ready!');
+
+      // Save history
+      const history = JSON.parse(localStorage.getItem('viral_history') || '[]');
+      history.unshift({ niche: input, platform, style, time: new Date().toLocaleString(), output: allOutput });
+      localStorage.setItem('viral_history', JSON.stringify(history.slice(0,10)));
+
+      document.getElementById('spinner').classList.remove('active');
+      document.getElementById('status-text').style.color = '#00e5cc';
+
+    } catch(err) {
+      document.getElementById('status-text').textContent = '❌ Error: ' + err.message;
+      document.getElementById('status-text').style.color = '#ff6b6b';
+      [1,2,3,4].forEach(n => agentState(n, 'standby'));
+    }
+
+    document.getElementById('run-btn').disabled = false;
+    document.getElementById('spinner').classList.remove('active');
+    isRunning = false;
+  }
+
+  function renderHistory() {
+    const history = JSON.parse(localStorage.getItem('viral_history') || '[]');
+    const el = document.getElementById('history-list');
+    const empty = document.getElementById('history-empty');
+    if (!history.length) { el.innerHTML = ''; empty.style.display = 'block'; return; }
+    empty.style.display = 'none';
+    el.innerHTML = history.map((h,i) => `
+      <div class="history-item" onclick="loadHistory(${i})">
+        <div class="history-niche">📌 ${h.niche} — ${h.platform}</div>
+        <div class="history-time">🕐 ${h.time}</div>
+      </div>`).join('');
+  }
+
+  function loadHistory(i) {
+    const history = JSON.parse(localStorage.getItem('viral_history') || '[]');
+    const h = history[i];
+    if (!h) return;
+    allOutput = h.output || {};
+    document.getElementById('output-placeholder').style.display = 'none';
+    document.getElementById('output-container').style.display = 'block';
+    document.getElementById('output-blocks').innerHTML = '';
+    const labels = {
+      trend_research:'📡 Trend Research',
+      viral_prediction:'🎯 Viral Prediction',
+      script:'✍️ Viral Script',
+      visual_strategy:'🎬 Visual Strategy'
+    };
+    Object.entries(allOutput).forEach(([k,v]) => renderOutput(k, labels[k]||k, v));
+    switchTab('output');
+  }
+
+  loadKeys();
+</script>
+</body>
+</html>
